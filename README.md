@@ -60,7 +60,7 @@
 | **Welcome** | GeekTG | Приветствие в чате | `.dlmod https://raw.githubusercontent.com/troy9221/Lumen_modules/main/featured/welcome.py` |
 | **InstSave** | AmoreForever | Instagram без водяного знака | `.dlmod https://raw.githubusercontent.com/troy9221/Lumen_modules/main/featured/instsave.py` |
 
-Часть модулей тянет пакеты из `# requires:` (`aiohttp`, `yt-dlp`, `wikipedia`, `numpy` и т.д.) — поставь их в том же Python, где крутится Lumen.
+Часть модулей указывает пакеты в `# requires:` (`aiohttp`, `yt-dlp`, `wikipedia` и т.д.). Lumen ставит недостающие сам при `.dlmod` и при старте — в тот же Python, которым запущен юзербот.
 
 ## Лицензия
 

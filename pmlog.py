@@ -16,13 +16,11 @@ from telethon.tl.types import Message, User
 
 from telethon.tl.functions.messages import (
     ReadDiscussionRequest,
-)
-from telethon.tl.functions.channels import (
     GetForumTopicsRequest,
     CreateForumTopicRequest,
-    ToggleForumRequest,
     EditForumTopicRequest,
 )
+from telethon.tl.functions.channels import ToggleForumRequest
 
 from .. import loader, utils
 
@@ -233,7 +231,7 @@ class PMLogMod(loader.Module):
             invite_bot=False,
         )
         if not self.c.forum:
-            await self._client(ToggleForumRequest(self.c.id, True))
+            await self._client(ToggleForumRequest(self.c.id, True, True))
         self.gc = None
         if self.config["log_groups"]:
             await self._ensure_group_channel()
@@ -250,7 +248,7 @@ class PMLogMod(loader.Module):
             invite_bot=False,
         )
         if not self.gc.forum:
-            await self._client(ToggleForumRequest(self.gc.id, True))
+            await self._client(ToggleForumRequest(self.gc.id, True, True))
         return self.gc
 
     def _config_keys(self):
@@ -538,7 +536,7 @@ class PMLogMod(loader.Module):
         while True:
             forum = await self._client(
                 GetForumTopicsRequest(
-                    channel=channel.id,
+                    peer=channel.id,
                     offset_date=offset_date,
                     offset_id=offset_id,
                     offset_topic=offset_topic,
@@ -578,7 +576,7 @@ class PMLogMod(loader.Module):
 
         result = await self._client(
             CreateForumTopicRequest(
-                channel=channel.id,
+                peer=channel.id,
                 title=f"{self._entity_name(user)} ({user.id})",
                 icon_color=42,
             )
@@ -667,7 +665,7 @@ class PMLogMod(loader.Module):
             old_title = cache[user.id].title
             await self._client(
                 EditForumTopicRequest(
-                    channel=channel.id,
+                    peer=channel.id,
                     topic_id=cache[user.id].id,
                     title=new_title,
                 )
