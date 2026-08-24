@@ -2,51 +2,71 @@
 
 Коллекция модулей для [Lumen](https://github.com/troy9221/Lumen).
 
-Здесь два слоя:
+В репозитории только **отобранный набор**: свои три модуля и 33 сторонних, которыми реально пользуются каждый день. Рейд, флуд, стилеры, доксинг и дубли ядра не входят.
 
-1. **Свои модули** в корне — порт [hikka_modules](https://github.com/troy9221/hikka_modules).
-2. **Сторонние порты** в [`third_party/`](third_party/) — модули разных авторов для Hikka и Heroku, механически переписанные под Lumen (`scope: lumen_only` / `lumen_min 0.2.0`). Импорты `hikkatl` / `herokutl` / `from .. import loader, utils` работают через шимы Lumen.
+Установка в Lumen:
 
-Это **выборка из публичных репозиториев** (в первую очередь [Limoka](https://github.com/MuRuLOSE/limoka) и отдельные коллекции Heroku), а не весь интернет модулей. Рейд, флуд, стилеры сессий, доксинг и лишние eval/terminal не переносились — список в [SKIPPED.md](SKIPPED.md).
-
-Полный каталог: [CATALOG.md](CATALOG.md). Источники авторов: [SOURCES.md](SOURCES.md).
+```
+.dlmod https://raw.githubusercontent.com/troy9221/Lumen_modules/main/<файл>.py
+```
 
 ## Свои модули
 
-| Модуль | Было | Описание | Установка |
-|--------|------|----------|-----------|
-| [**Quotes**](README_MODULES/README_quotes.md) | `fq.py` | Цитаты из сообщений — реальные и фейковые | `.dlmod https://raw.githubusercontent.com/troy9221/Lumen_modules/main/quotes.py` |
-| [**Leave**](README_MODULES/README_leave.md) | `leave.py` | Выход из группы/канала с прощальным сообщением | `.dlmod https://raw.githubusercontent.com/troy9221/Lumen_modules/main/leave.py` |
-| [**PMLog**](README_MODULES/README_pmlog.md) | `lebedka_pmlog.py` | Логирование личных сообщений в форум-чат | `.dlmod https://raw.githubusercontent.com/troy9221/Lumen_modules/main/pmlog.py` |
+| Модуль | Описание | Установка |
+|--------|----------|-----------|
+| [**Quotes**](README_MODULES/README_quotes.md) | Цитаты из сообщений — реальные и фейковые | `.dlmod https://raw.githubusercontent.com/troy9221/Lumen_modules/main/quotes.py` |
+| [**Leave**](README_MODULES/README_leave.md) | Выход из группы/канала с прощальным сообщением | `.dlmod https://raw.githubusercontent.com/troy9221/Lumen_modules/main/leave.py` |
+| [**PMLog**](README_MODULES/README_pmlog.md) | Логирование личных сообщений в форум-чат | `.dlmod https://raw.githubusercontent.com/troy9221/Lumen_modules/main/pmlog.py` |
 
-Для Quotes нужен пакет `Pillow` (`pip install Pillow`).
+Для Quotes нужен `Pillow`.
 
-## Сторонние модули
+## Лучшие сторонние
 
-Сейчас в дереве **1077** файлов от **50** авторов. Установка по raw-ссылке:
+Лежат в [`featured/`](featured/). Авторы исходников указаны в шапке каждого файла.
 
-```
-.dlmod https://raw.githubusercontent.com/troy9221/Lumen_modules/main/third_party/<author>/<file>.py
-```
+| Модуль | Автор | Для чего | Установка |
+|--------|-------|----------|-----------|
+| **AFK** | amreVault | Автоответ в ЛС и на упоминания | `.dlmod https://raw.githubusercontent.com/troy9221/Lumen_modules/main/featured/afk.py` |
+| **QuickTools** | sqlmerr | ID чата/юзера, ссылки, кнопки | `.dlmod https://raw.githubusercontent.com/troy9221/Lumen_modules/main/featured/quicktools.py` |
+| **Purge** | amreVault | Удалить свои сообщения пачкой | `.dlmod https://raw.githubusercontent.com/troy9221/Lumen_modules/main/featured/purge.py` |
+| **Notes** | amreVault | Заметки по тегу | `.dlmod https://raw.githubusercontent.com/troy9221/Lumen_modules/main/featured/notes.py` |
+| **Keyword** | hikariatama | Фильтры и автоответы | `.dlmod https://raw.githubusercontent.com/troy9221/Lumen_modules/main/featured/keyword.py` |
+| **Scheduler** | amreVault | Отложенная отправка | `.dlmod https://raw.githubusercontent.com/troy9221/Lumen_modules/main/featured/scheduler.py` |
+| **Silent** | amreVault | Выполнить команду и спрятать её | `.dlmod https://raw.githubusercontent.com/troy9221/Lumen_modules/main/featured/silent.py` |
+| **PMBL** | hikariatama | Защита лички от незнакомцев | `.dlmod https://raw.githubusercontent.com/troy9221/Lumen_modules/main/featured/pmbl.py` |
+| **UserInfo** | hikariatama | Карточка пользователя | `.dlmod https://raw.githubusercontent.com/troy9221/Lumen_modules/main/featured/userinfo.py` |
+| **Todo** | hikariatama | Список задач | `.dlmod https://raw.githubusercontent.com/troy9221/Lumen_modules/main/featured/todo.py` |
+| **Translate** | firedragoq | Перевод Google без ключа | `.dlmod https://raw.githubusercontent.com/troy9221/Lumen_modules/main/featured/translate.py` |
+| **Weather** | firedragoq | Погода (wttr.in) | `.dlmod https://raw.githubusercontent.com/troy9221/Lumen_modules/main/featured/weather.py` |
+| **OCR** | firedragoq | Текст с картинки | `.dlmod https://raw.githubusercontent.com/troy9221/Lumen_modules/main/featured/ocr.py` |
+| **QR** | firedragoq | QR-код | `.dlmod https://raw.githubusercontent.com/troy9221/Lumen_modules/main/featured/qr.py` |
+| **Reminder** | firedragoq | Напоминания | `.dlmod https://raw.githubusercontent.com/troy9221/Lumen_modules/main/featured/reminder.py` |
+| **Downloader** | firedragoq | YouTube / TikTok / Instagram (`yt-dlp`) | `.dlmod https://raw.githubusercontent.com/troy9221/Lumen_modules/main/featured/downloader.py` |
+| **Carbon** | firedragoq | Картинка из кода | `.dlmod https://raw.githubusercontent.com/troy9221/Lumen_modules/main/featured/carbon.py` |
+| **Speedtest** | firedragoq | Скорость сети | `.dlmod https://raw.githubusercontent.com/troy9221/Lumen_modules/main/featured/speedtest.py` |
+| **Whois** | firedragoq | WHOIS домена | `.dlmod https://raw.githubusercontent.com/troy9221/Lumen_modules/main/featured/whois.py` |
+| **Shorten** | firedragoq | Короткие ссылки | `.dlmod https://raw.githubusercontent.com/troy9221/Lumen_modules/main/featured/shorten.py` |
+| **AntiChannel** | firedragoq | Антиканал в группах | `.dlmod https://raw.githubusercontent.com/troy9221/Lumen_modules/main/featured/antichannel.py` |
+| **ServerInfo** | hikariatama | Система, на которой крутится юзербот | `.dlmod https://raw.githubusercontent.com/troy9221/Lumen_modules/main/featured/serverinfo.py` |
+| **Web2file** | hikariatama | Скачать ссылку как файл | `.dlmod https://raw.githubusercontent.com/troy9221/Lumen_modules/main/featured/web2file.py` |
+| **AutoForward** | sqlmerr | Пересылка из каналов | `.dlmod https://raw.githubusercontent.com/troy9221/Lumen_modules/main/featured/autoforward.py` |
+| **Currency** | sqlmerr | Курсы валют | `.dlmod https://raw.githubusercontent.com/troy9221/Lumen_modules/main/featured/currency.py` |
+| **AccountTime** | vsecoder | Дата регистрации аккаунта | `.dlmod https://raw.githubusercontent.com/troy9221/Lumen_modules/main/featured/accounttime.py` |
+| **GitHub** | N3rcy | Профиль и репозиторий | `.dlmod https://raw.githubusercontent.com/troy9221/Lumen_modules/main/featured/github.py` |
+| **Wikipedia** | KorenbZla | Поиск в Википедии | `.dlmod https://raw.githubusercontent.com/troy9221/Lumen_modules/main/featured/wikipedia.py` |
+| **Wakatime** | fajox1 | Статистика кодинга | `.dlmod https://raw.githubusercontent.com/troy9221/Lumen_modules/main/featured/wakatime.py` |
+| **CheckHost** | fajox1 | Пинг хоста с разных стран | `.dlmod https://raw.githubusercontent.com/troy9221/Lumen_modules/main/featured/checkhost.py` |
+| **Telegraph** | fajox1 | Статьи telegra.ph | `.dlmod https://raw.githubusercontent.com/troy9221/Lumen_modules/main/featured/telegraph.py` |
+| **Welcome** | GeekTG | Приветствие в чате | `.dlmod https://raw.githubusercontent.com/troy9221/Lumen_modules/main/featured/welcome.py` |
+| **InstSave** | AmoreForever | Instagram без водяного знака | `.dlmod https://raw.githubusercontent.com/troy9221/Lumen_modules/main/featured/instsave.py` |
 
-Примеры:
-
-```
-.dlmod https://raw.githubusercontent.com/troy9221/Lumen_modules/main/third_party/sqlmerr/quicktools.py
-.dlmod https://raw.githubusercontent.com/troy9221/Lumen_modules/main/third_party/firedragoq/DragoAFK.py
-.dlmod https://raw.githubusercontent.com/troy9221/Lumen_modules/main/third_party/N3rcy/ocr.py
-```
-
-Не каждый модуль заведётся с первого раза: часть завязана на inline-бота, внешние API, `requires:`-пакеты или старые FTG-хуки. Если нужен конкретный автор или репозиторий, которого здесь нет — напиши, добавим.
+Часть модулей тянет пакеты из `# requires:` (`aiohttp`, `yt-dlp`, `wikipedia`, `numpy` и т.д.) — поставь их в том же Python, где крутится Lumen.
 
 ## Лицензия
 
-GNU GPLv3 — см. [LICENSE](LICENSE).
-
-Сторонние модули остаются под лицензией и копирайтом исходных авторов. В каждом файле в `third_party/` есть заголовок с исходным репозиторием.
+GNU GPLv3 — см. [LICENSE](LICENSE). Сторонние файлы остаются под лицензией и копирайтом исходных авторов.
 
 ## Автор
 
 - Telegram: [@LebedKA_SYS](https://t.me/LebedKA_SYS)
 - Lumen: [troy9221/Lumen](https://github.com/troy9221/Lumen)
-- Исходники Hikka: [troy9221/hikka_modules](https://github.com/troy9221/hikka_modules)
