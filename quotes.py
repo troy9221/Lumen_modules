@@ -1,4 +1,4 @@
-__version__ = (1, 3, 0, 0)
+__version__ = (1, 4, 0, 0)
 
 # This file is a part of Lumen Userbot
 # Originally for Hikka; ported for https://github.com/troy9221/Lumen
@@ -22,10 +22,15 @@ __version__ = (1, 3, 0, 0)
 # - Added: Message grouping for consecutive messages from the same user (hides avatar/name)
 # - Changed: Replaced RU endpoint logic with direct proxy support via module config
 
+# Changelog v1.4:
+# - Added: .qi — quote into a personal sticker pack via the inline bot
+# - Fixed: pack short_name is latin-only and always ends with _by_<bot> (no Cyrillic names)
+# - Added: .q i / .q png — send quote as an image file instead of a sticker
+
 # █▄█ █░█ █▀▄▀█ █▀▄▀█ █▄█   █▀▄▀█ █▀█ █▀▄ █▀
 # ░█░ █▄█ █░▀░█ █░▀░█ ░█░   █░▀░█ █▄█ █▄▀ ▄█
 
-import base64, io, requests, telethon
+import asyncio, base64, contextlib, io, re, requests, telethon
 from time import gmtime
 from typing import List, Optional, Tuple, Union
 from PIL import Image, ImageDraw
@@ -177,7 +182,10 @@ class Quotes(loader.Module):
                "loading_media": "💬 Отправка…",
                "no_args_or_reply": "💬 Нет аргументов или реплая",
                "args_error": "💬 Ошибка разбора аргументов. Запрос: <code>{}</code>",
-               "too_many_messages": "💬 Слишком много сообщений. Максимум: <code>{}</code>"}
+               "too_many_messages": "💬 Слишком много сообщений. Максимум: <code>{}</code>",
+               "no_inline": "💬 Для .qi нужен inline-бот Lumen. Напиши боту /start или проверь токен.",
+               "pack_error": "💬 Не удалось создать стикерпак <code>{}</code>: {}",
+               "pack_ok": "📦 <a href=\"https://t.me/addstickers/{}\">Стикерпак</a>"}
 
     def __init__(self):
         self.config=loader.ModuleConfig(
@@ -209,6 +217,133 @@ class Quotes(loader.Module):
     async def client_ready(self, client, db):
         self.client=client; self.db=db
 
+    _FMT = {"i", "img", "png", "p", "file"}
+
+    async def _render_quote(self, m: Message, fmt: str = "webp"):
+        args = utils.get_args(m)
+        rep = await m.get_reply_message()
+        if not rep:
+            return None, None, self.strings["no_reply"]
+        st = await utils.answer(m, self.strings["processing"])
+        n = next((int(a) for a in args if a.isdigit() and int(a) > 0), 1)
+        bg = next(
+            (a for a in args if not a.isdigit() and a.lower() not in self._FMT),
+            self.config["bg_color"],
+        )
+        if n > self.config["max_messages"]:
+            return None, st, self.strings["too_many_messages"].format(self.config["max_messages"])
+        js = await self.parse(m, n)
+        if not js:
+            return None, st, self.strings["api_error"].format("Не удалось собрать сообщения")
+        pay = {
+            "backgroundColor": bg,
+            "width": self.config["width"],
+            "height": self.config["height"],
+            "scale": self.config["scale"],
+            "emojiBrand": self.config["emoji_brand"],
+            "messages": js,
+            "format": fmt,
+            "type": self.config["type"],
+        }
+        await utils.answer(st, self.strings["api_processing"])
+        prx = self.config["proxy"] if self.config["proxy"] else None
+        r = await Dick.post(f"{self.config['endpoint']}.{fmt}", pay, proxy=prx)
+        if not r or r.status_code != 200:
+            try:
+                err = r.json().get("error", f"HTTP {r.status_code}") if r else "Нетворк еррорь (попробуй указать прокси в конфиге)"
+            except Exception:
+                err = f"HTTP {r.status_code}" if r else "Нетворк еррорь (попробуй указать прокси в конфиге)"
+            return None, st, self.strings["api_error"].format(err)
+        return r.content, st, None
+
+    def _pack_short_name(self, index: int = 1) -> str:
+        bot = re.sub(r"[^A-Za-z0-9_]", "", (getattr(self.inline, "bot_username", None) or "").lstrip("@"))
+        if not bot:
+            return ""
+        uid = abs(int(self.tg_id or 0))
+        prefix = f"lq{uid}" if index <= 1 else f"lq{uid}p{index}"
+        suffix = f"_by_{bot}"
+        prefix = re.sub(r"_+", "_", prefix).strip("_")[: max(1, 64 - len(suffix))]
+        if not prefix or not prefix[0].isalpha():
+            prefix = "lq" + re.sub(r"[^0-9A-Za-z]", "", prefix)[: max(0, 62 - len(suffix))]
+        return (prefix + suffix)[:64]
+
+    @staticmethod
+    def _to_sticker_webp(raw: bytes) -> bytes:
+        im = Image.open(io.BytesIO(raw)).convert("RGBA")
+        w, h = im.size
+        if w and h and max(w, h) != 512:
+            scale = 512 / max(w, h)
+            im = im.resize((max(1, round(w * scale)), max(1, round(h * scale))), Image.Resampling.LANCZOS)
+        out = io.BytesIO()
+        im.save(out, format="WEBP", quality=95)
+        return out.getvalue()
+
+    async def _ensure_inline_start(self) -> bool:
+        inline = getattr(self, "inline", None)
+        bot = getattr(inline, "bot", None)
+        uname = getattr(inline, "bot_username", None)
+        if not getattr(inline, "init_complete", False) or not bot or not uname:
+            return False
+        with contextlib.suppress(Exception):
+            msg = await self.client.send_message(uname, "/start quotes-pack")
+            await asyncio.sleep(0.4)
+            await self.client.delete_messages(uname, msg)
+        return True
+
+    async def _add_to_pack(self, webp: bytes) -> Tuple[Optional[str], Optional[str]]:
+        from aiogram.exceptions import TelegramBadRequest
+        from aiogram.types import BufferedInputFile, InputSticker
+
+        bot = self.inline.bot
+        owner = int(self.tg_id)
+        sticker = InputSticker(
+            sticker=BufferedInputFile(webp, filename="quote.webp"),
+            emoji_list=["💬"],
+            format="static",
+        )
+        start = int(self.get("pack_index", 1) or 1)
+        last_name, last_err = "", "unknown"
+        for index in range(start, start + 8):
+            name = self._pack_short_name(index)
+            if not name:
+                return None, self.strings["no_inline"]
+            last_name = name
+            try:
+                await bot.add_sticker_to_set(user_id=owner, name=name, sticker=sticker)
+                self.set("pack_index", index)
+                return name, None
+            except TelegramBadRequest as e:
+                text = (e.message or str(e)).lower()
+                last_err = e.message or str(e)
+                if "stickerset_invalid" in text or "invalid sticker set" in text:
+                    try:
+                        await bot.create_new_sticker_set(
+                            user_id=owner,
+                            name=name,
+                            title="Lumen Quotes",
+                            stickers=[sticker],
+                            sticker_type="regular",
+                        )
+                        self.set("pack_index", index)
+                        return name, None
+                    except TelegramBadRequest as e2:
+                        last_err = e2.message or str(e2)
+                        low = last_err.lower()
+                        if "too many" in low or "stickers_too_much" in low or "occupied" in low:
+                            continue
+                        if "peer_id_invalid" in low or "blocked" in low or "user_id_invalid" in low:
+                            return None, self.strings["no_inline"]
+                        return None, self.strings["pack_error"].format(name, last_err)
+                if "too many" in text or "stickers_too_much" in text:
+                    continue
+                if "peer_id_invalid" in text or "blocked" in text or "user_id_invalid" in text:
+                    return None, self.strings["no_inline"]
+                return None, self.strings["pack_error"].format(name, last_err)
+            except Exception as e:
+                return None, self.strings["pack_error"].format(name, e)
+        return None, self.strings["pack_error"].format(last_name, last_err)
+
     async def qcmd(self, m: Message):
         """
         Обычные цитаты:
@@ -216,35 +351,42 @@ class Quotes(loader.Module):
         • .q 2 — процитировать 2 сообщения
         • .q 3 #2d2d2d — 3 сообщения на тёмном фоне
         • .q pink — фон по имени цвета
+        • .q i / .q png — отправить картинкой, не стикером
         """
         try:
-            args=utils.get_args(m); rep=await m.get_reply_message()
-            if not rep: return await utils.answer(m,self.strings["no_reply"])
-            st=await utils.answer(m,self.strings["processing"])
-            n=next((int(a) for a in args if a.isdigit() and int(a)>0),1)
-            bg=next((a for a in args if not a.isdigit()), self.config["bg_color"])
-            if n>self.config["max_messages"]:
-                return await utils.answer(st,self.strings["too_many_messages"].format(self.config["max_messages"]))
-
-            js=await self.parse(m,n)
-            if not js: return await utils.answer(st,self.strings["api_error"].format("Не удалось собрать сообщения"))
-
-            pay={"backgroundColor":bg,"width":self.config["width"],"height":self.config["height"],
-                 "scale":self.config["scale"],"emojiBrand":self.config["emoji_brand"],"messages":js,
-                 "format": "webp", "type": self.config["type"]}
-
-            await utils.answer(st,self.strings["api_processing"])
-            prx = self.config["proxy"] if self.config["proxy"] else None
-            r=await Dick.post(f"{self.config['endpoint']}.webp",pay,proxy=prx)
-            if not r or r.status_code!=200:
-                try: err=r.json().get("error",f"HTTP {r.status_code}") if r else "Нетворк еррорь (попробуй указать прокси в конфиге)"
-                except Exception: err=f"HTTP {r.status_code}" if r else "Нетворк еррорь (попробуй указать прокси в конфиге)"
-                return await utils.answer(st,self.strings["api_error"].format(err))
-
-            buf=io.BytesIO(r.content); buf.name="LumenQuote.webp"
-            await utils.answer(st,buf)
+            args = utils.get_args(m)
+            as_image = any(a.lower() in self._FMT for a in args)
+            data, st, err = await self._render_quote(m, "png" if as_image else "webp")
+            if err:
+                return await utils.answer(st or m, err)
+            buf = io.BytesIO(data)
+            buf.name = "LumenQuote.png" if as_image else "LumenQuote.webp"
+            await utils.answer(st, buf, force_document=as_image)
         except Exception as e:
-            return await utils.answer(m,f"💬 Ошибка: {e}")
+            return await utils.answer(m, f"💬 Ошибка: {e}")
+
+    async def qicmd(self, m: Message):
+        """
+        Цитата в личный стикерпак:
+        • .qi — реплай, стикер + ссылка на пак
+        • .qi 2 pink — те же флаги, что у .q
+        Имя пака всегда latin + _by_<inline-бот>, без кириллицы вроде «Стася».
+        """
+        try:
+            if not await self._ensure_inline_start():
+                return await utils.answer(m, self.strings["no_inline"])
+            data, st, err = await self._render_quote(m, "webp")
+            if err:
+                return await utils.answer(st or m, err)
+            webp = self._to_sticker_webp(data)
+            name, pack_err = await self._add_to_pack(webp)
+            if pack_err:
+                return await utils.answer(st, pack_err)
+            buf = io.BytesIO(webp)
+            buf.name = "LumenQuote.webp"
+            await utils.answer(st, buf, caption=self.strings["pack_ok"].format(name))
+        except Exception as e:
+            return await utils.answer(m, f"💬 Ошибка: {e}")
 
     async def fqcmd(self, m: Message):
         """
