@@ -2,7 +2,7 @@
 
 Коллекция модулей для [Lumen](https://github.com/troy9221/Lumen).
 
-В репозитории только **отобранный набор**: свои три модуля и 33 сторонних, которыми реально пользуются каждый день. Рейд, флуд, стилеры, доксинг и дубли ядра не входят.
+В репозитории только **отобранный набор**: свои модули и сторонние, которыми реально пользуются каждый день. Рейд, флуд, стилеры, доксинг и дубли ядра не входят.
 
 Установка в Lumen:
 
@@ -17,6 +17,7 @@
 | [**Quotes**](README_MODULES/README_quotes.md) | Цитаты из сообщений — реальные и фейковые | `.dlmod https://raw.githubusercontent.com/troy9221/Lumen_modules/main/quotes.py` |
 | [**Leave**](README_MODULES/README_leave.md) | Выход из группы/канала с прощальным сообщением | `.dlmod https://raw.githubusercontent.com/troy9221/Lumen_modules/main/leave.py` |
 | [**PMLog**](README_MODULES/README_pmlog.md) | Логирование личных сообщений в форум-чат | `.dlmod https://raw.githubusercontent.com/troy9221/Lumen_modules/main/pmlog.py` |
+| [**Sing**](README_MODULES/README_sing.md) | Песни текстом — одна сменяющаяся строка | `.dlmod https://raw.githubusercontent.com/troy9221/Lumen_modules/main/sing.py` |
 
 Для Quotes нужен `Pillow`.
 
